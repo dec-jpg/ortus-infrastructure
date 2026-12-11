@@ -122,7 +122,28 @@ window.CardScan = (() => {
 
   const surname = n => (n || '').trim().split(/\s+/).pop().toUpperCase();
 
-  async function scan(file, { types = [], operativeName = '', onProgress } = {}) {
+  // Whose card it is. First anyone already on the register whose first name and surname are both on the card;
+  // failing that, the line on the card that looks most like a person's name. Always a suggestion to check.
+  const NOT_NAMES = new Set(('CONSTRUCTION SKILLS CERTIFICATION SCHEME CARD CARDS REG REGISTRATION NO NUMBER EXPIRES EXPIRY END LABOURER SKILLED WORKER SITE SUPERVISOR MANAGER OPERATIVE TRAINEE ' +
+    'APPRENTICE VISITOR PROFESSIONALLY QUALIFIED PERSON ACADEMICALLY ADVANCED CRAFT GOLD BLUE GREEN RED BLACK WHITE HEALTH SAFETY ENVIRONMENT TEST VALID UNTIL DATE ISSUE ISSUED IPAF PASMA CPCS NPORS CITB CSCS ' +
+    'LEVEL NVQ SVQ FIRST AID TRAINING CERTIFICATE OPERATOR LICENCE NUMBER THE OF AND FOR WWW COM UK ORG PLANT COMPETENCE EXPERIENCED TECHNICAL OCCUPATION OCCUPATIONS ENDORSEMENT ENDORSEMENTS CATEGORY ' +
+    'CATEGORIES SMART CHECK SCAN MEMBER MEMBERSHIP POWERED ACCESS FEDERATION INTERNATIONAL NATIONAL ASSOCIATION LIMITED LTD WORK AT HEIGHT TOWER TOWERS FOR USERS HOLDER SIGNATURE').split(' '));
+  const titleCase = s => s.toLowerCase().replace(/(^|[\s\-'])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function pickName(text, people = []) {
+    const T = text.toUpperCase();
+    const has = w => w.length > 1 && new RegExp('(^|[^A-Z])' + w.replace(/[^A-Z'\-]/g, '') + '([^A-Z]|$)').test(T);
+    for (const p of people) {
+      const parts = (p.full_name || '').toUpperCase().trim().split(/\s+/);
+      if (parts.length >= 2 && parts[parts.length - 1].length > 2 && has(parts[parts.length - 1]) && has(parts[0])) return { name: p.full_name, match: p };
+    }
+    const lines = text.split(/\n/).map(l => l.replace(/[^A-Za-z'\- ]/g, ' ').replace(/\s+/g, ' ').trim());
+    const ok = l => { const w = l.split(' '); return w.length >= 2 && w.length <= 4 && w.every(x => /^[A-Za-z][A-Za-z'\-]+$/.test(x) && !NOT_NAMES.has(x.toUpperCase())); };
+    const cands = lines.filter(ok);
+    const best = cands.find(l => l === l.toUpperCase()) || cands.find(l => l.split(' ').every(w => /^[A-Z]/.test(w))) || null;
+    return { name: best ? titleCase(best) : '', match: null };
+  }
+
+  async function scan(file, { types = [], operativeName = '', people = null, onProgress } = {}) {
     const [{ ocr, upload }, w] = await Promise.all([prepare(file), getWorker(onProgress)]);
     const { data } = await w.recognize(ocr);
     let text = (data.text || '').replace(/[ \t]+/g, ' ');
@@ -143,8 +164,9 @@ window.CardScan = (() => {
     const nameMatch = sn ? (sn.length > 2 && text.toUpperCase().includes(sn)) : null;
     const b = atob(upload.split(',')[1]); const bytes = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
     const photo = new File([bytes], (file.name || 'card').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
-    return { text, number, issued: d.issued, issuedLabelled: d.issuedLabelled, expires: d.expires, type, nameMatch, confidence: data.confidence, photo, dates: d.dates.map(x => x.raw) };
+    const who = people ? pickName(text, people) : { name: '', match: null };
+    return { name: who.name, person: who.match, text, number, issued: d.issued, issuedLabelled: d.issuedLabelled, expires: d.expires, type, nameMatch, confidence: data.confidence, photo, dates: d.dates.map(x => x.raw) };
   }
 
-  return { scan, pickDates, pickNumber, pickType };
+  return { scan, pickDates, pickNumber, pickType, pickName };
 })();

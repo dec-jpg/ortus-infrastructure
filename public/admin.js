@@ -127,16 +127,17 @@
     health: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l1.5-3 3 6 1.5-3h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     accreditations: '<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+    hours: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
   };
   const NAV = [
     ['Overview'], ['', 'Dashboard'],
-    ['People'], ['operatives', '{Ops}'], ['matrix', 'Training matrix'], ['health', 'Occupational health', 'admin'],
+    ['People'], ['operatives', '{Ops}'], ['matrix', 'Training matrix'], ['hours', 'Staff hours'], ['health', 'Occupational health', 'admin'],
     ['Site work'], ['jobs', 'Jobs & RAMS'], ['talks', 'Toolbox talks'], ['unmatched', 'Signatures to match'],
     ['Company'], ['accreditations', 'Accreditations'], ['policies', 'Policies'],
     ['Admin', 'admin'], ['users', 'Users', 'admin'], ['ramsmaster', 'RAMS master', 'owner'], ['settings', 'Safety Simplified', 'owner'],
   ];
-  const CRUMB = { '': 'Health & safety overview', operatives: 'Your {ops} and their details', matrix: 'Cards, tickets and expiry dates', jobs: 'RAMS, drawings and sign-off per job',
+  const CRUMB = { '': 'Health & safety overview', hours: 'Hours worked, a week at a time', operatives: 'Your {ops} and their details', matrix: 'Cards, tickets and expiry dates', jobs: 'RAMS, drawings and sign-off per job',
     talks: 'Issue, sign and track', unmatched: 'Signatures from people not on the register', settings: 'Training list and account settings', users: 'Office logins', accreditations: 'Where each accreditation stands, kept up to date by Safety Simplified', policies: 'Company policies, kept current by Safety Simplified and signed by the director', ramsmaster: 'The company method statement, risk assessments and COSHH that every site RAMS is built from', health: 'HAVS, noise and skin questionnaires: confidential, seen by admins and Safety Simplified only' };
 
   function shell() {
@@ -173,7 +174,7 @@
     document.getElementById('vt').textContent = tx(nav ? nav[1] : 'Dashboard');
     document.getElementById('vc').textContent = tx(`${brand.name} · ${CRUMB[view || ''] || ''}`);
     window.scrollTo(0, 0);
-    const views = { '': dashboard, operatives, matrix: matrixView, jobs: jobsView, talks: talksView, unmatched, settings, users, ramsmaster: ramsMaster, policies: policiesView, health: healthView, accreditations: accreditationsView };
+    const views = { '': dashboard, operatives, matrix: matrixView, jobs: jobsView, talks: talksView, unmatched, settings, users, ramsmaster: ramsMaster, policies: policiesView, health: healthView, hours: hoursView, accreditations: accreditationsView };
     setMain('<p class="muted">Loading</p>');
     (views[view] || dashboard)(params, id).catch(e => setMain(`<div class="note err">${esc(e.message)}</div>`));
     updateCounts();
@@ -245,7 +246,7 @@
     const office = rows.filter(o => o.office), site = rows.filter(o => !o.office);
     const list = (tab === 'office' ? office : site).filter(o => (show === 'all' ? true : o.active));
     setMain(`<div class="ad-head"><div><p class="muted">${tab === 'office' ? 'Office and management staff: on the register for policies and records, but not counted on the training matrix, toolbox talks or reminders.' : 'Everyone who works for you on site, employed or subcontract.'}</p></div>
-        ${canEdit() ? '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn ghost" id="imp">Add a list</button><button class="btn" id="add">Add {op}</button></div>' : ''}</div>
+        ${canEdit() ? `<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn ghost" id="imp">Add a list</button><button class="btn ghost" id="add">Add {op}</button>${window.CardScan && window.Tesseract ? '<button class="btn" id="scan1">Scan a card</button>' : ''}</div>` : ''}</div>
       ${office.length || tab === 'office' ? `<div class="tabs"><button data-tab="site" class="${tab === 'site' ? 'on' : ''}">On site (${site.filter(o => o.active).length})</button><button data-tab="office" class="${tab === 'office' ? 'on' : ''}">Office (${office.filter(o => o.active).length})</button></div>` : ''}
       <div class="toolbar"><div class="field"><label>Search</label><input id="s" type="search" placeholder="Name, phone or role"></div>
         <div class="field"><label>Show</label><select id="sh"><option value="active">Current</option><option value="all" ${show === 'all' ? 'selected' : ''}>Including left</option></select></div></div>
@@ -256,7 +257,7 @@
           <td>${o.office ? (o.expired ? `<span class="pill no">${o.expired} expired</span>` : '<span class="small muted">Office</span>') : `${o.expired || o.missing ? `<span class="pill no">${[o.expired && `${o.expired} expired`, o.missing && `${o.missing} missing`].filter(Boolean).join(', ')}</span>` : ''}
             ${o.expiring ? `<span class="pill under_review">${o.expiring} expiring</span>` : ''}${!o.expired && !o.missing && !o.expiring ? '<span class="pill yes">In date</span>' : ''}`}</td>
           <td class="small">${esc(o.jobs || '')}</td></tr>`).join('')}</tbody></table>`
-        : tab === 'office' ? '<div class="empty"><b>Nobody marked as office yet.</b>Open someone, Edit details, and tick "Office based".</div>' : '<div class="empty"><b>No {ops} yet.</b>Add them one at a time, or paste a list from a spreadsheet.</div>'}</div>`);
+        : tab === 'office' ? '<div class="empty"><b>Nobody marked as office yet.</b>Open someone, Edit details, and tick "Office based".</div>' : '<div class="empty"><b>No {ops} yet.</b>Scan a training card to add someone straight from it, add them one at a time, or paste a list from a spreadsheet.</div>'}</div>`);
     document.getElementById('sh').onchange = e => (location.hash = `#/operatives?show=${e.target.value}${tab === 'office' ? '&tab=office' : ''}`);
     main().querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => (location.hash = `#/operatives?tab=${b.dataset.tab}${show === 'all' ? '&show=all' : ''}`)));
     document.getElementById('s').oninput = e => { const t = e.target.value.toLowerCase(); main().querySelectorAll('tr[data-q]').forEach(tr => tr.classList.toggle('hidden', !tr.dataset.q.includes(t))); };
@@ -264,6 +265,7 @@
     if (canEdit()) {
       document.getElementById('add').onclick = () => editOperative();
       document.getElementById('imp').onclick = importOperatives;
+      if (document.getElementById('scan1')) document.getElementById('scan1').onclick = () => scanFirst();
     }
   }
 
@@ -274,6 +276,71 @@
       try { const r = await api('/operatives/import', { body: { text: val('#t') } }); dlg.close(); bust(); flash(`${r.added} added${r.skipped ? `, ${r.skipped} skipped` : ''}.`); route(); }
       catch (e) { dlgErr(e.message); }
     };
+  }
+
+  // Scan a card first: one photo fills in who it is, the training, number and expiry. Saving adds the person if they are
+  // not on the register yet and puts the record (with the photo as the copy) on their training.
+  async function scanFirst(done = 0) {
+    const ts = (await types()).filter(t => t.active), people = await ops(true);
+    openDlg('Scan a card', `
+      <div class="scanbox" id="scanbox"><div><b>Take a photo of the card</b><div class="small muted">The name, training, number and expiry are read off it for you to check. Someone new is added to the register; the photo is kept as the copy.</div></div>
+        <label class="btn small" for="sc">Scan card</label><input id="sc" type="file" accept="image/*" capture="environment" class="hidden"></div><div id="scanout">${done ? `<div class="note ok">${done} card${done === 1 ? '' : 's'} saved. Scan the next one, or close.</div>` : ''}</div>
+      <div id="sf" class="hidden">
+        ${field('Name on the card', input('fn', '', 'text', 'list="people"') + `<datalist id="people">${people.map(o => `<option>${esc(o.full_name)}</option>`).join('')}</datalist><div class="small muted" id="who"></div>`)}
+        <div id="rolewrap">${field('Role or trade', input('ro', ''), 'optional, for someone new')}</div>
+        ${field('Training', `<select id="ty"><option value="">Choose</option>${opt(ts)}</select>`)}
+        ${field('Card or certificate number', input('nu', ''))}
+        <div class="row">${field('Expires', input('ex', '', 'date'), 'leave empty if it does not expire')}${field('Issued', input('is', '', 'date'), 'optional')}</div>
+      </div>`,
+    '<button class="btn ghost hidden" id="save1">Save and finish</button><button class="btn hidden" id="save">Save and scan the next</button>');
+    const findOp = () => people.find(o => o.full_name.trim().toLowerCase() === (val('#fn') || '').trim().toLowerCase());
+    const showWho = () => {
+      const o = findOp(), n = (val('#fn') || '').trim();
+      $d('#who').textContent = !n ? '' : o ? `Already on the register${o.active ? '' : ' (marked as left)'}: this goes on their training.` : 'Not on the register yet: they will be added.';
+      $d('#rolewrap').classList.toggle('hidden', !!o);
+    };
+    $d('#fn').oninput = showWho;
+    const fillExpiry = () => { const t = ts.find(t => String(t.id) === val('#ty')); if (t && t.validity_months && val('#is') && !val('#ex')) $d('#ex').value = addMonths(val('#is'), t.validity_months); };
+    $d('#is').onchange = fillExpiry; $d('#ty').onchange = fillExpiry;
+    let photo = null;
+    $d('#sc').onchange = async () => {
+      const file = $d('#sc').files[0]; if (!file) return;
+      const out = $d('#scanout'), box = $d('#scanbox'); box.classList.add('busy');
+      out.innerHTML = '<div class="note info">Reading the card<span id="scanpct"></span></div>';
+      try {
+        const r = await CardScan.scan(file, { types: ts, people, onProgress: p => { const el = $d('#scanpct'); if (el) el.textContent = `: ${Math.round(p * 100)}%`; } });
+        photo = r.photo;
+        const found = [];
+        $d('#fn').value = r.name || ''; if (r.name) found.push(r.name);
+        $d('#ty').value = r.type ? String(r.type.id) : ''; if (r.type) found.push(r.type.name);
+        $d('#nu').value = r.number || ''; if (r.number) found.push(`number ${r.number}`);
+        $d('#is').value = r.issued && r.issuedLabelled ? r.issued : '';
+        $d('#ex').value = r.expires || ''; if (r.expires) found.push(`expires ${fDate(r.expires)}`);
+        if (!r.expires) fillExpiry();
+        out.innerHTML = `<div class="note ${found.length ? 'ok' : 'warn'}">${found.length ? `Read from the card: ${esc(found.join(', '))}. Check them against the card before saving.` : 'Could not make out the details. Try again closer, flat and in good light, or type them in below.'}</div>
+          <details class="small muted" style="margin:-.4rem 0 1rem"><summary>What the scanner read</summary><pre style="white-space:pre-wrap;font-size:.75rem">${esc(r.text.trim())}</pre></details>`;
+      } catch (e) { out.innerHTML = `<div class="note err">Could not read the card (${esc(e.message)}). Type the details in below; the photo is still kept if it loaded.</div>`; }
+      box.classList.remove('busy');
+      ['#sf', '#save', '#save1'].forEach(x => $d(x).classList.remove('hidden')); showWho();
+    };
+    const save = async next => {
+      const name = (val('#fn') || '').trim();
+      if (!name) return dlgErr('Enter the name on the card.');
+      if (!val('#ty')) return dlgErr('Choose what the card is for.');
+      try {
+        let o = findOp();
+        if (!o) o = (await api('/operatives', { body: { full_name: name, role: val('#ro'), active: true } })).row;
+        const f = new FormData();
+        f.append('operative_id', o.id); f.append('qual_type_id', val('#ty')); f.append('number', val('#nu')); f.append('issued_on', val('#is')); f.append('expires_on', val('#ex'));
+        if (photo) f.append('file', photo);
+        await api('/quals', { form: f, method: 'POST' });
+        bust();
+        if (next) return scanFirst(done + 1);
+        dlg.close(); flash(`${done + 1} card${done ? 's' : ''} saved.`); route();
+      } catch (e) { dlgErr(e.message); }
+    };
+    $d('#save').onclick = () => save(true); $d('#save1').onclick = () => save(false);
+    dlg.addEventListener('close', () => { if (done) route(); }, { once: true });
   }
 
   function editOperative(o = {}) {
@@ -984,6 +1051,44 @@
       $d('#save').onclick = async () => {
         try { await api('/health/' + x.id, { method: 'PUT', body: { status: val('#st'), review_note: val('#nt'), operative_id: val('#op') || null } }); dlg.close(); flash('Saved.'); route(); } catch (e) { dlgErr(e.message); }
       };
+    };
+  }
+
+  // ---------- staff hours ----------
+  // A week at a time: people down the side, days across, one figure per day. Saved in one go; CSV for payroll.
+  async function hoursView(params) {
+    const d = await api('/hours' + (params.get('week') ? '?week=' + encodeURIComponent(params.get('week')) : ''));
+    const shift = n => { const x = new Date(d.from + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const got = {}; d.entries.forEach(e => (got[e.operative_id + '|' + e.work_date] = e.hours));
+    const dayHead = iso => { const x = new Date(iso + 'T12:00:00Z'); return `${x.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })}<div class="small muted">${x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</div>`; };
+    const ro = canEdit() ? '' : 'disabled';
+    setMain(`<div class="ad-head"><div><p class="muted">Hours worked each day, for the week starting ${fDate(d.from)}. Fill in the week and save; leave a day empty if they were not in.</p></div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn ghost" href="/api/admin/hours/hours.csv?week=${d.from}">Download for payroll</a>${canEdit() && d.people.length ? '<button class="btn" id="hsave">Save week</button>' : ''}</div></div>
+      <div class="toolbar"><div style="display:flex;gap:.5rem;align-items:flex-end"><button class="btn ghost" id="hprev">Previous week</button><div class="field" style="margin:0"><label>Week of</label><input type="date" id="hweek" value="${d.from}"></div><button class="btn ghost" id="hnext">Next week</button></div></div>
+      <div class="tablewrap">${d.people.length ? `<table class="hours"><thead><tr><th>Name</th>${d.days.map(x => `<th style="text-align:center">${dayHead(x)}</th>`).join('')}<th style="text-align:right">Week</th></tr></thead><tbody>
+        ${d.people.map(p => `<tr data-p="${p.id}"><td><b>${esc(p.full_name)}</b>${p.role ? `<div class="small muted">${esc(p.role)}</div>` : ''}</td>
+          ${d.days.map(x => `<td style="text-align:center"><input type="number" inputmode="decimal" min="0" max="24" step="0.25" data-d="${x}" value="${got[p.id + '|' + x] ?? ''}" ${ro} style="width:4.4rem;text-align:center"></td>`).join('')}
+          <td style="text-align:right"><b data-tot></b></td></tr>`).join('')}
+        <tr><td><b>Total</b></td>${d.days.map(x => `<td style="text-align:center"><b data-dt="${x}"></b></td>`).join('')}<td style="text-align:right"><b id="hgrand"></b></td></tr></tbody></table>`
+        : '<div class="empty"><b>Nobody on the register yet.</b>Add your {ops} first; they then appear here for their hours.</div>'}</div>`);
+    const num = v => (Number(v) || 0), show = n => (n ? String(Math.round(n * 100) / 100) : '');
+    const totals = () => {
+      let grand = 0; const byDay = {};
+      main().querySelectorAll('tr[data-p]').forEach(tr => { let t = 0; tr.querySelectorAll('input').forEach(i => { const h = num(i.value); t += h; byDay[i.dataset.d] = (byDay[i.dataset.d] || 0) + h; }); tr.querySelector('[data-tot]').textContent = show(t); grand += t; });
+      main().querySelectorAll('[data-dt]').forEach(el => (el.textContent = show(byDay[el.dataset.dt])));
+      const g = document.getElementById('hgrand'); if (g) g.textContent = show(grand);
+    };
+    let dirty = false;
+    main().querySelectorAll('table.hours input').forEach(i => (i.oninput = () => { dirty = true; totals(); }));
+    totals();
+    const go = w => { if (dirty && !confirm('Leave this week without saving the changes?')) return; location.hash = '#/hours?week=' + w; };
+    document.getElementById('hprev').onclick = () => go(shift(-7));
+    document.getElementById('hnext').onclick = () => go(shift(7));
+    document.getElementById('hweek').onchange = e => { if (e.target.value) go(e.target.value); };
+    const sv = document.getElementById('hsave');
+    if (sv) sv.onclick = async () => {
+      const cells = []; main().querySelectorAll('tr[data-p]').forEach(tr => tr.querySelectorAll('input').forEach(i => cells.push({ operative_id: Number(tr.dataset.p), date: i.dataset.d, hours: i.value })));
+      try { await api('/hours', { method: 'PUT', body: { cells } }); dirty = false; flash('Week saved.'); } catch (e) { flash(e.message, 'err'); }
     };
   }
 

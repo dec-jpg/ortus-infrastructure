@@ -20,6 +20,7 @@ app.use('/api/admin/rams', require('./routes/rams'));
 app.use('/api/admin/health', require('./routes/health'));
 app.use('/api/admin/policies', require('./routes/policies'));
 app.use('/api/admin/accreditations', require('./routes/accreditations'));
+app.use('/api/admin/hours', require('./routes/hours'));
 app.use('/api/tresor', require('./routes/tresor'));
 
 // Branding, from this client's build
