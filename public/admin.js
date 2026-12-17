@@ -127,6 +127,7 @@
     health: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l1.5-3 3 6 1.5-3h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     accreditations: '<path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/>',
+    library: '<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     hours: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
   };
@@ -134,10 +135,10 @@
     ['Overview'], ['', 'Dashboard'],
     ['People'], ['operatives', '{Ops}'], ['matrix', 'Training matrix'], ['hours', 'Staff hours'], ['health', 'Occupational health', 'admin'],
     ['Site work'], ['jobs', 'Jobs & RAMS'], ['talks', 'Toolbox talks'], ['unmatched', 'Signatures to match'],
-    ['Company'], ['accreditations', 'Accreditations'], ['policies', 'Policies'],
+    ['Company'], ['accreditations', 'Accreditations'], ['policies', 'Policies'], ['library', 'Company documents'],
     ['Admin', 'admin'], ['users', 'Users', 'admin'], ['ramsmaster', 'RAMS master', 'owner'], ['settings', 'Safety Simplified', 'owner'],
   ];
-  const CRUMB = { '': 'Health & safety overview', hours: 'Hours worked, a week at a time', operatives: 'Your {ops} and their details', matrix: 'Cards, tickets and expiry dates', jobs: 'RAMS, drawings and sign-off per job',
+  const CRUMB = { '': 'Health & safety overview', library: 'Policies, procedures, RAMS and forms by reference number', hours: 'Hours worked, a week at a time', operatives: 'Your {ops} and their details', matrix: 'Cards, tickets and expiry dates', jobs: 'RAMS, drawings and sign-off per job',
     talks: 'Issue, sign and track', unmatched: 'Signatures from people not on the register', settings: 'Training list and account settings', users: 'Office logins', accreditations: 'Where each accreditation stands, kept up to date by Safety Simplified', policies: 'Company policies, kept current by Safety Simplified and signed by the director', ramsmaster: 'The company method statement, risk assessments and COSHH that every site RAMS is built from', health: 'HAVS, noise and skin questionnaires: confidential, seen by admins and Safety Simplified only' };
 
   function shell() {
@@ -174,7 +175,7 @@
     document.getElementById('vt').textContent = tx(nav ? nav[1] : 'Dashboard');
     document.getElementById('vc').textContent = tx(`${brand.name} · ${CRUMB[view || ''] || ''}`);
     window.scrollTo(0, 0);
-    const views = { '': dashboard, operatives, matrix: matrixView, jobs: jobsView, talks: talksView, unmatched, settings, users, ramsmaster: ramsMaster, policies: policiesView, health: healthView, hours: hoursView, accreditations: accreditationsView };
+    const views = { '': dashboard, operatives, matrix: matrixView, jobs: jobsView, talks: talksView, unmatched, settings, users, ramsmaster: ramsMaster, policies: policiesView, health: healthView, hours: hoursView, accreditations: accreditationsView, library: libraryView };
     setMain('<p class="muted">Loading</p>');
     (views[view] || dashboard)(params, id).catch(e => setMain(`<div class="note err">${esc(e.message)}</div>`));
     updateCounts();
@@ -1138,6 +1139,46 @@
     main().querySelectorAll('[data-ae]').forEach(b => (b.onclick = () => schemeDlg(d.rows.find(x => String(x.id) === b.dataset.ae))));
     main().querySelectorAll('[data-ai]').forEach(b => (b.onclick = () => itemDlg(d.rows.find(x => String(x.id) === b.dataset.ai), null)));
     main().querySelectorAll('[data-ie]').forEach(b => (b.onclick = () => { const a = d.rows.find(x => x.items.some(i => String(i.id) === b.dataset.ie)); itemDlg(a, a.items.find(i => String(i.id) === b.dataset.ie)); }));
+  }
+
+  // ---------- company documents ----------
+  async function libraryView() {
+    const d = await api('/company-docs');
+    const now = d.rows.filter(x => x.current), old = d.rows.filter(x => !x.current);
+    const row = x => `<tr data-find="${esc(((x.reference || '') + ' ' + x.title).toLowerCase())}"><td class="small" style="white-space:nowrap">${esc(x.reference || '')}</td><td><a href="/api/admin/company-docs/${x.id}/file" target="_blank" rel="noopener"><b>${esc(x.title)}</b></a></td><td>${esc(x.revision || '')}</td><td class="small" style="white-space:nowrap">${fDate(x.created_at)}</td>
+      <td style="white-space:nowrap;text-align:right"><a class="btn small ghost" href="/api/admin/company-docs/${x.id}/file?download=1">Download</a>${isAdmin() ? ` <button class="btn small quiet" data-le="${x.id}">Edit</button>` : ''}</td></tr>`;
+    const table = rows => `<div class="tablewrap"><table><thead><tr><th style="width:130px">Reference</th><th>Document</th><th style="width:60px">Rev</th><th style="width:120px">Added</th><th style="width:190px"></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`;
+    setMain(`<div class="ad-head"><div><p class="muted">${now.length ? `${now.length} current document${now.length === 1 ? '' : 's'}. ` : ''}Open any of them to read, or download a copy to send on.</p></div>
+        ${isAdmin() ? '<div><input type="file" id="lf" multiple accept=".pdf,.docx,.xlsx" class="hidden"><button class="btn" id="lup">Upload documents</button></div>' : ''}</div>
+      <div id="lprog"></div>
+      ${now.length ? `<div class="toolbar"><div class="field"><label>Find</label><input id="lq" type="search" placeholder="Title or reference"></div></div>` : '<div class="panel"><p class="muted" style="margin:0">No documents here yet. Choose as many files as you like in one go: anything named like OS-POL-001 Rev 01 is filed by its reference.</p></div>'}
+      ${d.categories.map(c => { const rows = now.filter(x => x.category === c); return rows.length ? `<section data-sec><h2>${esc(c)}</h2>${table(rows)}</section>` : ''; }).join('')}
+      ${old.length ? `<details><summary class="muted" style="cursor:pointer;margin-bottom:.8rem">Superseded copies (${old.length})</summary>${table(old)}</details>` : ''}`);
+    const find = document.getElementById('lq');
+    if (find) find.oninput = () => { const s = find.value.trim().toLowerCase(); main().querySelectorAll('[data-sec]').forEach(sec => { let n = 0; sec.querySelectorAll('tr[data-find]').forEach(t => { const on = t.dataset.find.includes(s); t.classList.toggle('hidden', !on); if (on) n++; }); sec.classList.toggle('hidden', !n); }); };
+    if (!isAdmin()) return;
+    const pick = document.getElementById('lf');
+    document.getElementById('lup').onclick = () => pick.click();
+    pick.onchange = async () => {
+      const files = [...pick.files], bad = []; if (!files.length) return;
+      document.getElementById('lup').disabled = true;
+      for (const [i, f] of files.entries()) {
+        document.getElementById('lprog').innerHTML = `<div class="note info">Uploading ${i + 1} of ${files.length}: ${esc(f.name)}</div>`;
+        const form = new FormData(); form.append('file', f);
+        try { await api('/company-docs', { form }); } catch (e) { bad.push(`${f.name}: ${e.message}`); if (!me) return; }
+      }
+      await libraryView();
+      const ok = files.length - bad.length;
+      if (ok) flash(`${ok} document${ok === 1 ? '' : 's'} added.`);
+      if (bad.length) document.getElementById('lprog').innerHTML = `<div class="note err">Not added:<br>${bad.map(esc).join('<br>')}</div>`;
+    };
+    main().querySelectorAll('[data-le]').forEach(b => (b.onclick = () => {
+      const x = d.rows.find(y => String(y.id) === b.dataset.le);
+      openDlg('Edit document', `${field('Title', input('lt', x.title))}${field('Reference', input('lr', x.reference))}${field('Revision', input('lv', x.revision))}
+        ${field('Section', `<select id="lc">${d.categories.map(c => `<option ${c === x.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`)}`, '<button class="btn quiet" id="ldel">Delete</button><button class="btn" id="save">Save</button>');
+      $d('#save').onclick = async () => { try { await api('/company-docs/' + x.id, { method: 'PUT', body: { title: val('#lt'), reference: val('#lr'), revision: val('#lv'), category: val('#lc') } }); dlg.close(); libraryView(); } catch (e) { dlgErr(e.message); } };
+      $d('#ldel').onclick = async () => { if (!confirm(`Delete ${x.title}? This cannot be undone.`)) return; await api('/company-docs/' + x.id, { method: 'DELETE' }); dlg.close(); libraryView(); };
+    }));
   }
 
   // ---------- users ----------

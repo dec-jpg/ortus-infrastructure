@@ -21,6 +21,7 @@ app.use('/api/admin/health', require('./routes/health'));
 app.use('/api/admin/policies', require('./routes/policies'));
 app.use('/api/admin/accreditations', require('./routes/accreditations'));
 app.use('/api/admin/hours', require('./routes/hours'));
+app.use('/api/admin/company-docs', require('./routes/companydocs'));
 app.use('/api/tresor', require('./routes/tresor'));
 
 // Branding, from this client's build
@@ -46,6 +47,7 @@ app.use((err, req, res, next) => {
 
 (async () => {
   await migrate();
+  await require('./lib/db').q(require('./routes/companydocs').SCHEMA);
   await loadSecret();
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`Portal listening on ${port}`));
